@@ -38,6 +38,7 @@ class SystemService : public QObject
     Q_PROPERTY(QVariantList bluetoothDevices READ bluetoothDevices NOTIFY bluetoothDevicesChanged)
 
     Q_PROPERTY(bool batteryPresent READ batteryPresent NOTIFY batteryChanged)
+    Q_PROPERTY(bool batteryLow READ batteryLow NOTIFY batteryChanged)
     Q_PROPERTY(int batteryPercent READ batteryPercent NOTIFY batteryChanged)
     Q_PROPERTY(QString batteryStatus READ batteryStatus NOTIFY batteryChanged)
     Q_PROPERTY(QString batteryTime READ batteryTime NOTIFY batteryChanged)
@@ -79,6 +80,7 @@ public:
     QVariantList bluetoothDevices() const { return m_bluetoothDevices; }
 
     bool batteryPresent() const { return m_batteryPresent; }
+    bool batteryLow() const { return m_batteryPresent && m_batteryPercent < LowBatteryPercent; }
     int batteryPercent() const { return m_batteryPercent; }
     QString batteryStatus() const { return m_batteryStatus; }
     QString batteryTime() const { return m_batteryTime; }
@@ -158,6 +160,7 @@ private:
     void pollNetwork();
     void pollBluetooth();
     void pollBattery();
+    void updateLowBatteryTimer();
     void applyVolume();
     void run(const QString &program,
              const QStringList &arguments,
@@ -170,7 +173,9 @@ private:
     QTimer m_netTimer;
     QTimer m_bluetoothTimer;
     QTimer m_batteryTimer;
+    QTimer m_lowBatteryTimer;
     bool m_uiActive = false;
+    static constexpr int LowBatteryPercent = 20;
     bool m_uiInitialized = false;
     QTimer m_volumeApplyTimer;
     QProcess *m_audioProcess = nullptr;

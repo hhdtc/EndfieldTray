@@ -1,6 +1,6 @@
 # Endfield Tray
 
-![Version](https://img.shields.io/badge/version-0.1.22-C8CC4D?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.1.23-C8CC4D?style=flat-square)
 ![Platform](https://img.shields.io/badge/platform-KDE%20Plasma%206%20%2F%20Wayland-312F30?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-AEB23F?style=flat-square)
 
@@ -39,6 +39,7 @@
 
 - **展开条**：约 `580 × 44` 逻辑像素，底部居中悬浮，和屏幕底边保留 10 px 空隙。
 - **收缩胶囊**：鼠标离开后收缩为 `108 × 44` 的时间胶囊。
+- **低电量胶囊**：电量低于 20% 时，收缩胶囊把时间换成电池图标 + 百分比；每 2 分钟才刷新一次，电量回到 20% 以上自动换回时间。
 - **轻投影**：外壳为纯色 `#312F30`，没有外描边和渐变；条和面板外侧只有柔和阴影。
 - **输入区域裁剪**：LayerShell 表面只占据屏幕底部 `620 px`；Wayland 输入区域严格跟随条、分组浮层和当前面板，透明区域不会吞掉桌面点击。
 
@@ -104,15 +105,15 @@ Wi-Fi、音量、电池使用参考 HUD 的圆环进度；窗口、蓝牙和电�
 - 当前活动窗口进入全屏时，HUD 完全隐藏并清空输入区域；退出全屏后恢复为时间胶囊。
 - LayerShell scope 使用 `dock`，Show Desktop 不会把 HUD 一起隐藏。
 
-### 按住快捷键隐藏
+### 快捷键隐藏
 
-- 按住 `Meta+H` 时 HUD 完全隐藏并清空输入区域，松开立即恢复；适合临时看清桌面，或给窗口拖动 / 平铺让出底部空间。
-- 快捷键通过 KGlobalAccel 注册，可在 **系统设置 → 快捷键 → Endfield Tray → 按住隐藏 HUD** 中修改。
-- 没有做成“按住 Alt”：Wayland 不向普通客户端暴露全局修饰键状态，KDE 的 modifier-only 快捷键也只在松开时触发一次，无法判断 Alt 是否仍被按住；普通组合键可以分别收到按下和松开事件。
+- 按 `Meta+H` 切换 HUD 的隐藏 / 显示；隐藏时会清空输入区域，适合临时看清桌面或给窗口拖动 / 平铺让出底部空间。
+- 快捷键通过 KGlobalAccel 注册，可在 **系统设置 → 快捷键 → Endfield Tray → 切换隐藏 HUD** 中修改。
+- 没有做成“按住 Alt”：Wayland 不向普通客户端暴露全局修饰键状态，KDE 的 modifier-only 快捷键也只在松开时触发一次；普通组合键才能可靠收到按下事件。
 
 ### 性能
 
-- 没有常驻扫描线、粒子或循环动画；收缩后暂停音频、网络、电池和托盘轮询。
+- 没有常驻扫描线、粒子或循环动画；收缩后暂停音频、网络、电池和托盘轮询，只有低电量胶囊保留 2 分钟一次的电池读取。
 - 详情面板按需加载：未打开时不创建列表、图标委托和面板树。
 - 透明层只覆盖屏幕底部 `620 px`，不再占用全屏缓冲。
 - 实测空闲约 **155 MB RSS / 51 MB PSS / 35 MB private dirty**；RSS 包含 Qt、Mesa、字体等共享库。
@@ -319,14 +320,15 @@ brew uninstall endfield-tray
 | 点击托盘抽屉 | 查看全部托盘项目 |
 | 点击左侧最近应用 | 激活；多窗口组悬停展开 |
 | `Esc` | 关闭当前面板 |
-| 按住 `Meta+H` | 暂时隐藏 HUD，松开恢复 |
+| `Meta+H` | 切换 HUD 隐藏 / 显示 |
 | 全屏窗口 | HUD 自动隐藏，退出全屏恢复 |
+| 电量低于 20% | 收缩胶囊显示电量百分比（2 分钟刷新） |
 
 音量、屏幕亮度和键盘亮度都有胶囊 OSD；改变后 2 秒恢复时间。
 
 ## 配置
 
-当前没有图形设置界面。唯一可以直接在系统设置里改的是隐藏快捷键：**系统设置 → 快捷键 → Endfield Tray → 按住隐藏 HUD**，默认 `Meta+H`。其余主要常量位置：
+当前没有图形设置界面。唯一可以直接在系统设置里改的是隐藏快捷键：**系统设置 → 快捷键 → Endfield Tray → 切换隐藏 HUD**，默认 `Meta+H`。其余主要常量位置：
 
 | 内容 | 文件 |
 | --- | --- |
@@ -355,7 +357,7 @@ cmake --build build -j"$(nproc)"
   - 网络：`nmcli`
   - 电池：sysfs
   - 电源模式：`power-profiles-daemon`
-- **轮询只在需要时**：展开时音频 3 s 后备、网络 30 s、电池 60 s；收缩后暂停。音量面板打开时由事件驱动，不进行周期性音量轮询。
+- **轮询只在需要时**：展开时音频 3 s 后备、网络 30 s、电池 60 s；收缩后暂停。低电量时另有一个 2 分钟的胶囊刷新定时器。音量面板打开时由事件驱动，不进行周期性音量轮询。
 - **字体策略**：正文 / 中文使用 KDE 系统 UI 字体，技术标签使用 JetBrains Mono，展示字使用 Rajdhani；窗口标题使用系统字体以保证中英文混排一致。
 
 ## 代码结构
@@ -367,7 +369,7 @@ src/
   windowmodel.*       LibTaskManager -> 扁平窗口模型
   recentappsmodel.*   窗口按应用分组 / 最近使用
   inputregion.*       wl_surface 输入区域裁剪
-  holdshortcut.*      Meta+H 按住隐藏的 KGlobalAccel 快捷键
+  toggleshortcut.*    Meta+H 隐藏 / 显示切换的 KGlobalAccel 快捷键
   traymodel.*         StatusNotifierItem host / 托盘项目
   traycontroller.*    DBusMenu 导入与菜单事件
   systemservice.*     Wi-Fi / 音频 / 电池 / 电源 / 亮度 / OSD 事件
@@ -426,7 +428,7 @@ GitHub Actions 会对 `master` 和版本 tag 构建发布二进制。
 - 没有图形设置界面；修改布局 / 颜色需要重新构建。
 - 托盘图标依赖应用提供的 `IconName` 或主题图标；只提供 pixmap 的应用会显示占位菱形。
 - 亮度 OSD 依赖 PowerDevil D-Bus；没有 PowerDevil 的环境不会显示亮度 OSD。
-- “按住 Alt 隐藏”在 Wayland 下无法由普通客户端实现：全局修饰键状态不开放，modifier-only 快捷键只在松开时触发一次。因此使用可配置的组合键（默认 `Meta+H`）实现按住即隐藏。
+- “按住 Alt 隐藏”在 Wayland 下无法由普通客户端实现：全局修饰键状态不开放，modifier-only 快捷键只在松开时触发一次。因此使用可配置的组合键（默认 `Meta+H`）实现隐藏 / 显示切换。
 - 音量 OSD 使用 `pactl subscribe`，HUD 运行期间会有一个小型 `pactl` helper 进程。
 - 没有“整条自动隐藏”选项；鼠标离开后收缩为时间胶囊，保留悬停入口。
 - 最大化窗口会延伸到悬浮条下方；LayerShell 不设置 strut，避免 KWin 把悬浮条整体上推。

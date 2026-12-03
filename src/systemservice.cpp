@@ -121,6 +121,11 @@ SystemService::SystemService(QObject *parent)
     m_batteryTimer.setInterval(60000);
     connect(&m_batteryTimer, &QTimer::timeout, this, &SystemService::pollBattery);
 
+    // The low-battery capsule readout only needs to stay roughly fresh; two
+    // minutes avoids waking the process often while the bar sits collapsed.
+    m_lowBatteryTimer.setInterval(120000);
+    connect(&m_lowBatteryTimer, &QTimer::timeout, this, &SystemService::pollBattery);
+
     m_volumeApplyTimer.setSingleShot(true);
     m_volumeApplyTimer.setInterval(55);
     connect(&m_volumeApplyTimer, &QTimer::timeout, this, &SystemService::applyVolume);
@@ -324,6 +329,7 @@ void SystemService::setUiActive(bool active)
         m_netTimer.start();
         m_bluetoothTimer.start();
         m_batteryTimer.start();
+        m_lowBatteryTimer.stop();
         pollAudio();
         pollNetwork();
         pollBluetooth();
@@ -333,6 +339,7 @@ void SystemService::setUiActive(bool active)
         m_netTimer.stop();
         m_bluetoothTimer.stop();
         m_batteryTimer.stop();
+        updateLowBatteryTimer();
     }
 
     // Fill the first frame even while the bar starts collapsed; after this
@@ -976,6 +983,19 @@ void SystemService::pollBattery()
 
     if (presentChanged || present) {
         Q_EMIT batteryChanged();
+    }
+
+    updateLowBatteryTimer();
+}
+
+void SystemService::updateLowBatteryTimer()
+{
+    if (!m_uiActive && batteryLow()) {
+        if (!m_lowBatteryTimer.isActive()) {
+            m_lowBatteryTimer.start();
+        }
+    } else {
+        m_lowBatteryTimer.stop();
     }
 }
 

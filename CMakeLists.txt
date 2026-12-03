@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(EndfieldTray VERSION 0.1.22 LANGUAGES CXX)
+project(EndfieldTray VERSION 0.1.23 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -62,8 +62,8 @@ qt_add_executable(endfield-tray
     src/systemservice.cpp
     src/inputregion.h
     src/inputregion.cpp
-    src/holdshortcut.h
-    src/holdshortcut.cpp
+    src/toggleshortcut.h
+    src/toggleshortcut.cpp
 )
 
 qt_add_qml_module(endfield-tray

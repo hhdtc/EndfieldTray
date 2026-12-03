@@ -71,8 +71,8 @@ QW.Window {
     property string capsuleOsdKind: "volume"
 
     readonly property real barWidth: barExpanded ? expandedWidth : collapsedWidth
-    // Fullscreen windows and the global hold shortcut both retract the HUD.
-    readonly property bool hudHidden: WindowModel.fullScreenActive || HoldShortcut.held
+    // Fullscreen windows and the global toggle shortcut both retract the HUD.
+    readonly property bool hudHidden: WindowModel.fullScreenActive || ToggleShortcut.hidden
 
     onHudHiddenChanged: {
         if (hudHidden) {
@@ -638,7 +638,9 @@ QW.Window {
             anchors.fill: parent
             clip: true
 
-        // Collapsed state: time only. The volume OSD cross-fades over it.
+        // Collapsed state: time only. A low battery takes over the slot so the
+        // percentage stays visible without hovering. The volume OSD cross-fades
+        // over it.
         Column {
             id: clockColumn
             anchors.centerIn: parent
@@ -646,7 +648,33 @@ QW.Window {
             opacity: root.clockOpacity
             Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 5
+                visible: System.batteryLow
+
+                IconGlyph {
+                    name: "battery"
+                    level: System.batteryPercent / 100.0
+                    charging: System.charging
+                    color: System.charging ? Theme.accent : Theme.warning
+                    width: 24
+                    height: 24
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Text {
+                    text: System.batteryPercent + "%"
+                    color: Theme.text
+                    font.family: Theme.sans
+                    font.pixelSize: 19
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 1
+                }
+            }
+
             Text {
+                visible: !System.batteryLow
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: root.clockText
                 color: Theme.text
